@@ -12,6 +12,11 @@ from src.core.exceptions import EvidentiaException
 from src.api.dependencies import handle_evidentia_exception
 from src.api.routes import query, documents, health
 
+# Import service classes
+from src.ingestion import IngestionService
+from src.retrieval import RetrievalService
+from src.intelligence import IntelligenceService
+
 # Configure logging
 logging.basicConfig(
     level=logging.INFO,
@@ -26,13 +31,20 @@ async def lifespan(app: FastAPI):
     # Startup
     logger.info("Starting Evidentia AI API...")
     
-    # TODO: Initialize services here
-    # For now, we'll use None as placeholders
-    # In production, initialize actual service instances:
-    # ingestion_service = IngestionService(...)
-    # retrieval_service = RetrievalService(...)
-    # intelligence_service = IntelligenceService(...)
-    # set_services(ingestion_service, retrieval_service, intelligence_service)
+    # Initialize services
+    try:
+        logger.info("Initializing services...")
+        ingestion_service = IngestionService()
+        retrieval_service = RetrievalService()
+        intelligence_service = IntelligenceService()
+        
+        # Set global service instances
+        set_services(ingestion_service, retrieval_service, intelligence_service)
+        
+        logger.info("All services initialized successfully")
+    except Exception as e:
+        logger.error(f"Failed to initialize services: {str(e)}", exc_info=True)
+        logger.warning("Continuing without services - API will have limited functionality")
     
     logger.info("Evidentia AI API started successfully")
     
@@ -98,4 +110,3 @@ async def root():
         "health": "/health",
         "api": "/api"
     }
-

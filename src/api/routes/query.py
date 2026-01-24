@@ -3,15 +3,12 @@
 import logging
 import time
 import uuid
-from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, status
 from src.core.models import (
     QueryRequest,
     QueryResponse,
     ResponseMetadata,
-    Evidence,
-    Citation,
-    RiskIndicator
+    DocumentStatus
 )
 from src.core.exceptions import (
     InsufficientEvidenceError,
@@ -19,6 +16,7 @@ from src.core.exceptions import (
     LLMGenerationError
 )
 from src.api.dependencies import get_retrieval_service, get_intelligence_service
+from src.api.config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -31,12 +29,6 @@ async def query_documents(
     retrieval_service = Depends(get_retrieval_service),
     intelligence_service = Depends(get_intelligence_service)
 ):
-    """Query documents using RAG pipeline."""
-    # Check if services are available
-    if retrieval_service is None:
-        raise ServiceUnavailableError("retrieval", "Retrieval service is not initialized")
-    if intelligence_service is None:
-        raise ServiceUnavailableError("intelligence", "Intelligence service is not initialized")
     """
     Query documents using RAG pipeline.
     
@@ -53,36 +45,92 @@ async def query_documents(
     logger.info(f"Processing query: {query_id} - {request.query[:100]}...")
     
     try:
+        # Check if services are available
+        if retrieval_service is None:
+            raise ServiceUnavailableError("retrieval", "Retrieval service is not initialized")
+        if intelligence_service is None:
+            raise ServiceUnavailableError("intelligence", "Intelligence service is not initialized")
+        
         # Step 1: Retrieve evidence
         retrieval_start = time.time()
         
-        # TODO: Implement actual retrieval service call
-        # For now, this is a placeholder that will work once services are implemented
-        # evidences = await retrieval_service.retrieve(
-        #     query=request.query,
-        #     filters=request.filters,
-        #     max_results=request.options.max_sources if request.options else 5
-        # )
+        max_sources = request.options.max_sources if request.options else settings.default_max_sources
+        evidences = await retrieval_service.retrieve(
+            query=request.query,
+            filters=request.filters,
+            max_results=max_sources
+        )
         
-        # Placeholder: This will be replaced with actual service call
-        evidences = []
         retrieval_time_ms = int((time.time() - retrieval_start) * 1000)
         
         if not evidences:
-            raise InsufficientEvidenceError(
-                confidence=0.0,
-                sources_retrieved=0
-            )
+            # Check if there are any documents in the system
+            try:
+                import json
+                from pathlib import Path
+                from src.api.config import settings
+                from src.core.models import DocumentStatus
+                
+                storage_file = Path(settings.documents_dir) / ".documents.json"
+                if storage_file.exists():
+                    with open(storage_file, 'r', encoding='utf-8') as f:
+                        data = json.load(f)
+                        documents = list(data.values())
+                        indexed_docs = [d for d in documents if d.get('status') == 'indexed']
+                        pending_docs = [d for d in documents if d.get('status') == 'pending']
+                        processing_docs = [d for d in documents if d.get('status') == 'processing']
+                        failed_docs = [d for d in documents if d.get('status') == 'failed']
+                        
+                        if not documents:
+                            raise InsufficientEvidenceError(
+                                message="No documents have been uploaded yet. Please upload documents first.",
+                                confidence=0.0,
+                                sources_retrieved=0
+                            )
+                        elif not indexed_docs:
+                            status_msg = []
+                            if pending_docs:
+                                status_msg.append(f"{len(pending_docs)} pending")
+                            if processing_docs:
+                                status_msg.append(f"{len(processing_docs)} processing")
+                            if failed_docs:
+                                status_msg.append(f"{len(failed_docs)} failed")
+                            
+                            raise InsufficientEvidenceError(
+                                message=f"No documents are indexed yet. Document status: {', '.join(status_msg) if status_msg else 'none'}. Please wait for documents to finish processing or check for errors.",
+                                confidence=0.0,
+                                sources_retrieved=0
+                            )
+                        else:
+                            raise InsufficientEvidenceError(
+                                message=f"No evidence found for this query. Try rephrasing your question or check if documents contain relevant information. ({len(indexed_docs)} document(s) indexed)",
+                                confidence=0.0,
+                                sources_retrieved=0
+                            )
+                else:
+                    raise InsufficientEvidenceError(
+                        message="No documents have been uploaded yet. Please upload documents first.",
+                        confidence=0.0,
+                        sources_retrieved=0
+                    )
+            except InsufficientEvidenceError:
+                raise
+            except Exception as e:
+                logger.warning(f"Could not check document status: {str(e)}")
+                raise InsufficientEvidenceError(
+                    message="No evidence found for this query. Please upload documents first.",
+                    confidence=0.0,
+                    sources_retrieved=0
+                )
         
         # Step 2: Calculate confidence
-        # TODO: Implement confidence calculation
-        # confidence_score = calculate_confidence(evidences)
-        confidence_score = 0.8  # Placeholder
+        confidence_score = retrieval_service.calculate_confidence(evidences)
         
         # Check confidence threshold
-        threshold = request.filters.confidence_threshold if request.filters else 0.7
+        threshold = request.filters.confidence_threshold if request.filters else settings.default_confidence_threshold
         if confidence_score < threshold:
             raise InsufficientEvidenceError(
+                message=f"Confidence score ({confidence_score:.2f}) below threshold ({threshold:.2f}). Try rephrasing or adjusting filters.",
                 confidence=confidence_score,
                 sources_retrieved=len(evidences)
             )
@@ -90,30 +138,21 @@ async def query_documents(
         # Step 3: Generate response
         generation_start = time.time()
         
-        # TODO: Implement actual intelligence service call
-        # response_data = await intelligence_service.generate_response(
-        #     query=request.query,
-        #     evidences=evidences,
-        #     include_reasoning=request.options.include_reasoning if request.options else False
-        # )
-        
-        # Placeholder response
-        response_data = {
-            "summary": "This is a placeholder response. Implement intelligence service to generate actual responses.",
-            "citations": [],
-            "risk_indicators": [],
-            "reasoning_trace": None
-        }
+        include_reasoning = request.options.include_reasoning if request.options else False
+        response_data = await intelligence_service.generate_response(
+            query=request.query,
+            evidences=evidences,
+            include_reasoning=include_reasoning
+        )
         
         generation_time_ms = int((time.time() - generation_start) * 1000)
         
-        # Step 4: Extract citations
-        # TODO: Implement citation extraction from response
+        # Step 4: Extract citations (already extracted in intelligence service)
         citations = response_data.get("citations", [])
         
         # Step 5: Build response
         total_time = time.time() - start_time
-        logger.info(f"Query {query_id} completed in {total_time:.3f}s")
+        logger.info(f"Query {query_id} completed in {total_time:.3f}s (confidence: {confidence_score})")
         
         return QueryResponse(
             query_id=query_id,
@@ -128,7 +167,7 @@ async def query_documents(
                 generation_time_ms=generation_time_ms,
                 sources_retrieved=len(evidences),
                 sources_used=len(citations),
-                model_used="claude-sonnet-4-20250514"  # TODO: Get from service
+                model_used=settings.anthropic_model
             )
         )
         
@@ -154,4 +193,3 @@ async def query_documents(
                 "details": {}
             }
         )
-

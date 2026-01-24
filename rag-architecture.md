@@ -520,7 +520,7 @@ def calculate_confidence(evidences: List[Evidence]) -> float:
 ## EMBEDDING SPECIFICATIONS
 
 ### Model
-- **Primary**: OpenAI `text-embedding-3-small`
+- **Primary**: Groq API (OpenAI-compatible) `text-embedding-3-small`
 - **Dimensions**: 1536
 - **Distance Metric**: Cosine similarity
 
@@ -545,7 +545,7 @@ def calculate_confidence(evidences: List[Evidence]) -> float:
 **Collection Name**: `evidentia_documents` (configurable)
 
 **Vector Configuration**:
-- Dimension: 1536 (OpenAI embeddings)
+- Dimension: 1536 (Groq API embeddings)
 - Distance: Cosine
 
 **Payload Fields**:

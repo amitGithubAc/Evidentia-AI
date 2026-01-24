@@ -21,9 +21,9 @@ class APIClient:
         self.base_url = base_url.rstrip("/")
         self.session = requests.Session()
         self.session.headers.update({
-            "Content-Type": "application/json",
             "Accept": "application/json"
         })
+        # Note: Don't set Content-Type here - let requests set it automatically for file uploads
     
     def _make_request(
         self,
@@ -44,6 +44,12 @@ class APIClient:
         url = f"{self.base_url}{endpoint}"
         
         try:
+            # Set Content-Type for JSON requests if not already set
+            if "json" in kwargs and "headers" not in kwargs:
+                headers = kwargs.get("headers", {})
+                headers["Content-Type"] = "application/json"
+                kwargs["headers"] = headers
+            
             response = self.session.request(method, url, **kwargs)
             response.raise_for_status()
             return response.json()
@@ -58,9 +64,19 @@ class APIClient:
             except:
                 error_data = {"message": str(e)}
             
-            error_msg = error_data.get("message", f"HTTP {response.status_code} error")
+            # Extract error message from detail if present
+            if "detail" in error_data:
+                if isinstance(error_data["detail"], dict):
+                    error_msg = error_data["detail"].get("message", error_data["detail"].get("error", f"HTTP {response.status_code} error"))
+                elif isinstance(error_data["detail"], str):
+                    error_msg = error_data["detail"]
+                else:
+                    error_msg = error_data.get("message", f"HTTP {response.status_code} error")
+            else:
+                error_msg = error_data.get("message", error_data.get("error", f"HTTP {response.status_code} error"))
+            
             logger.error(f"HTTP error {response.status_code}: {error_msg}")
-            st.error(f"❌ {error_msg}")
+            st.error(f"❌ HTTP {response.status_code}: {error_msg}")
             return None
         except Exception as e:
             logger.error(f"Unexpected error: {str(e)}", exc_info=True)
@@ -111,10 +127,23 @@ class APIClient:
             Document response dict or None if error
         """
         filename = Path(file_path).name
-        files = {"file": (filename, file_content, "application/octet-stream")}
+        
+        # Determine content type based on file extension
+        content_type_map = {
+            ".pdf": "application/pdf",
+            ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            ".html": "text/html",
+            ".htm": "text/html",
+            ".txt": "text/plain"
+        }
+        file_ext = Path(filename).suffix.lower()
+        content_type = content_type_map.get(file_ext, "application/octet-stream")
+        
+        files = {"file": (filename, file_content, content_type)}
         
         try:
-            response = self.session.post(
+            # Don't use session headers for file uploads - let requests set multipart/form-data
+            response = requests.post(
                 f"{self.base_url}/api/documents",
                 files=files
             )
@@ -131,9 +160,19 @@ class APIClient:
             except:
                 error_data = {"message": str(e)}
             
-            error_msg = error_data.get("message", f"HTTP {response.status_code} error")
+            # Extract error message from detail if present
+            if "detail" in error_data:
+                if isinstance(error_data["detail"], dict):
+                    error_msg = error_data["detail"].get("message", error_data["detail"].get("error", f"HTTP {response.status_code} error"))
+                elif isinstance(error_data["detail"], str):
+                    error_msg = error_data["detail"]
+                else:
+                    error_msg = error_data.get("message", f"HTTP {response.status_code} error")
+            else:
+                error_msg = error_data.get("message", error_data.get("error", f"HTTP {response.status_code} error"))
+            
             logger.error(f"HTTP error {response.status_code}: {error_msg}")
-            st.error(f"❌ {error_msg}")
+            st.error(f"❌ HTTP {response.status_code}: {error_msg}")
             return None
         except Exception as e:
             logger.error(f"Unexpected error: {str(e)}", exc_info=True)
@@ -162,6 +201,25 @@ class APIClient:
             Document dict or None if error
         """
         return self._make_request("GET", f"/api/documents/{document_id}")
+    
+    def reprocess_document(self, document_id: str) -> Optional[Dict[str, Any]]:
+        """Reprocess a document.
+        
+        Args:
+            document_id: Document ID to reprocess
+            
+        Returns:
+            Document response dict or None if error
+        """
+        return self._make_request("POST", f"/api/documents/{document_id}/reprocess")
+    
+    def reprocess_all_pending(self) -> Optional[List[Dict[str, Any]]]:
+        """Reprocess all pending documents.
+        
+        Returns:
+            List of document response dicts or None if error
+        """
+        return self._make_request("POST", "/api/documents/reprocess-all")
     
     def delete_document(self, document_id: str) -> bool:
         """Delete a document by ID.
@@ -200,4 +258,3 @@ def get_api_client() -> APIClient:
         st.session_state.api_client = APIClient(base_url=api_url)
     
     return st.session_state.api_client
-

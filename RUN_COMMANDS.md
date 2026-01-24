@@ -100,7 +100,7 @@ poetry run streamlit run src/ui/app.py
 
 Make sure you have a `.env` file with:
 ```env
-OPENAI_API_KEY=your_key_here
+GROQ_API_KEYS=your_groq_api_key_here
 ANTHROPIC_API_KEY=your_key_here
 QDRANT_HOST=localhost
 QDRANT_PORT=6333

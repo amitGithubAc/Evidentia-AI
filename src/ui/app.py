@@ -75,7 +75,7 @@ def check_api_connection():
 
 
 def render_sidebar():
-    """Render sidebar with settings and navigation."""
+    """Render sidebar with settings."""
     st.sidebar.title("🧠 Evidentia AI")
     st.sidebar.markdown("---")
     
@@ -102,16 +102,6 @@ def render_sidebar():
     
     st.sidebar.markdown("---")
     
-    # Navigation
-    st.sidebar.subheader("📖 Navigation")
-    page = st.sidebar.radio(
-        "Select Page",
-        ["Query", "Upload Document", "Documents"],
-        label_visibility="collapsed"
-    )
-    
-    st.sidebar.markdown("---")
-    
     # About
     st.sidebar.markdown("""
     **About Evidentia AI**
@@ -123,8 +113,6 @@ def render_sidebar():
     - 🎯 Confidence scoring
     - ⚠️ Risk indicators
     """)
-    
-    return page
 
 
 def main():
@@ -137,22 +125,24 @@ def main():
     )
     
     # Sidebar
-    page = render_sidebar()
+    render_sidebar()
     
-    # Main content based on selected page
-    if page == "Query":
-        # Query interface
-        response = render_query_input()
-        
-        # Display response if available
-        if response:
-            render_response(response)
+    # Main content - All sections on one page
+    # Section 1: Upload Document (moved to top)
+    st.markdown("---")
+    render_document_upload()
     
-    elif page == "Upload Document":
-        render_document_upload()
+    # Section 2: Query Documents
+    st.markdown("---")
+    response = render_query_input()
     
-    elif page == "Documents":
-        render_document_list()
+    # Display response if available
+    if response:
+        render_response(response)
+    
+    # Section 3: Documents List
+    st.markdown("---")
+    render_document_list()
     
     # Footer
     st.markdown("---")

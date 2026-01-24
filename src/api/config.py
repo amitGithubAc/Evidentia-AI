@@ -31,10 +31,14 @@ class Settings:
     qdrant_port: int = int(os.getenv("QDRANT_PORT", "6333"))
     qdrant_collection_name: str = os.getenv("QDRANT_COLLECTION_NAME", "evidentia_documents")
     
-    # OpenAI Settings
+    # Embedding Settings (OpenAI for embeddings - Groq doesn't support embeddings)
     openai_api_key: Optional[str] = os.getenv("OPENAI_API_KEY")
-    openai_embedding_model: str = os.getenv("OPENAI_EMBEDDING_MODEL", "text-embedding-3-small")
-    openai_embedding_dimensions: int = int(os.getenv("OPENAI_EMBEDDING_DIMENSIONS", "1536"))
+    embedding_model: str = os.getenv("EMBEDDING_MODEL", "text-embedding-3-small")
+    embedding_dimensions: int = int(os.getenv("EMBEDDING_DIMENSIONS", "1536"))
+    
+    # Groq Settings (for LLM - not used for embeddings)
+    groq_api_key: Optional[str] = os.getenv("GROQ_API_KEYS")
+    groq_model: str = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
     
     # Anthropic Settings
     anthropic_api_key: Optional[str] = os.getenv("ANTHROPIC_API_KEY")

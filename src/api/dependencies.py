@@ -4,23 +4,10 @@ from typing import Optional
 from fastapi import Depends, HTTPException, status
 from src.core.exceptions import EvidentiaException
 
-
-# Service interfaces - these will be implemented by actual service classes
-# For now, we'll use placeholder types that can be replaced with actual implementations
-
-class IngestionService:
-    """Interface for document ingestion service."""
-    pass
-
-
-class RetrievalService:
-    """Interface for retrieval service."""
-    pass
-
-
-class IntelligenceService:
-    """Interface for intelligence/generation service."""
-    pass
+# Import actual service classes
+from src.ingestion import IngestionService
+from src.retrieval import RetrievalService
+from src.intelligence import IntelligenceService
 
 
 # Global service instances (will be initialized in main.py)
@@ -75,4 +62,3 @@ def handle_evidentia_exception(exc: EvidentiaException) -> HTTPException:
             "details": exc.details
         }
     )
-

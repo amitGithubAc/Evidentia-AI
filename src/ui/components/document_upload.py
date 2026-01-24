@@ -38,7 +38,9 @@ def render_document_upload():
                 )
                 
                 if response:
-                    st.success(f"✅ Document uploaded successfully!")
-                    st.json(response)
+                    st.success(f"✅ Document uploaded successfully! Document ID: {response.get('id', 'N/A')}")
+                    st.info(f"📄 **Status:** {response.get('status', 'unknown').upper()}")
+                    # Auto-refresh after a short delay to show updated document list
+                    st.balloons()  # Celebration effect
                     st.rerun()  # Refresh to show new document in list
 

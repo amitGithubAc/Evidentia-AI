@@ -23,7 +23,7 @@ Evidentia AI is **NOT** a chatbot or conversational AI. It is an **evidence-base
 
 - **Backend**: FastAPI, LangChain, Qdrant
 - **LLM**: Anthropic Claude (Sonnet) for generation
-- **Embeddings**: OpenAI text-embedding-3-small
+- **Embeddings**: Groq API (OpenAI-compatible) text-embedding-3-small
 - **Frontend**: Streamlit
 - **Testing**: pytest with >80% coverage
 

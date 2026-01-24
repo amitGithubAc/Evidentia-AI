@@ -204,7 +204,7 @@ All errors follow this format:
 Configuration is loaded from environment variables. See `src/api/config.py` for all available settings.
 
 Key environment variables:
-- `OPENAI_API_KEY`: OpenAI API key for embeddings
+- `GROQ_API_KEYS`: Groq API key(s) for embeddings (comma-separated, first one used)
 - `ANTHROPIC_API_KEY`: Anthropic API key for LLM
 - `QDRANT_HOST`: Qdrant host (default: localhost)
 - `QDRANT_PORT`: Qdrant port (default: 6333)
@@ -242,7 +242,7 @@ To complete the implementation:
 
 1. **Implement Services**: Create actual implementations for `IngestionService`, `RetrievalService`, and `IntelligenceService`
 2. **Connect to Qdrant**: Initialize Qdrant client and implement vector operations
-3. **Implement Embeddings**: Connect to OpenAI for embedding generation
+3. **Implement Embeddings**: Connect to Groq API (OpenAI-compatible) for embedding generation
 4. **Implement LLM**: Connect to Anthropic Claude for response generation
 5. **Add Authentication**: Implement API key or OAuth authentication
 6. **Add Rate Limiting**: Implement rate limiting for production use

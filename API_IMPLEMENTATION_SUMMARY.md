@@ -32,7 +32,7 @@ The API integration for Evidentia AI has been fully implemented with production-
 
 - ✅ **config.py**: Configuration management
   - Environment variable loading
-  - Settings for API, CORS, Qdrant, OpenAI, Anthropic
+  - Settings for API, CORS, Qdrant, Groq, Anthropic
   - Document and RAG settings
 
 - ✅ **dependencies.py**: Dependency injection
@@ -151,7 +151,7 @@ The API is ready, but to make it fully functional, you need to:
 
 2. **Connect External Services**
    - Qdrant vector database client
-   - OpenAI embeddings API
+   - Groq API (OpenAI-compatible) for embeddings
    - Anthropic Claude API
 
 3. **Initialize Services in `main.py`**

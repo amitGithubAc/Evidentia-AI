@@ -61,7 +61,7 @@ poetry run streamlit run src/ui/app.py
 ### Environment Variables
 Create a `.env` file with:
 ```env
-OPENAI_API_KEY=your_openai_key
+GROQ_API_KEYS=your_groq_api_key
 ANTHROPIC_API_KEY=your_anthropic_key
 QDRANT_HOST=localhost
 QDRANT_PORT=6333
